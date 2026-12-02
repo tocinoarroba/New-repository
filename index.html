@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f2">
+  <title>PDF Sizer — Compresser un PDF</title>
+  <style>
+    :root { color-scheme: light; --ink:#20231f; --muted:#777b73; --line:#e6e7e1; --green:#2d654c; --green-dark:#204d39; --paper:#fff; --bg:#f5f5f2; --soft:#f0f3ee; --red:#a34234; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .wrap { max-width:1000px; margin:auto; padding:34px 28px 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:62px; }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:650; letter-spacing:-.03em; font-size:17px; }
+    .brand-mark { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; color:white; background:var(--green); }
+    .privacy { color:var(--muted); font-size:13px; display:flex; align-items:center; gap:7px; }
+    .privacy svg { color:var(--green); }
+    main { display:grid; grid-template-columns:1fr 370px; gap:54px; align-items:start; }
+    .intro { padding:18px 0 0; }
+    .eyebrow { color:var(--green); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.13em; }
+    h1 { font-size:clamp(38px,5vw,56px); line-height:1.02; letter-spacing:-.055em; font-weight:600; margin:16px 0 18px; max-width:550px; }
+    .lede { color:#646961; max-width:460px; line-height:1.7; margin:0; font-size:16px; }
+    .steps { display:flex; gap:27px; margin-top:50px; color:#70756c; font-size:12px; }
+    .step { display:flex; gap:8px; align-items:center; }
+    .step b { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#e6ebe4; color:var(--green); font-size:11px; }
+    .card { background:var(--paper); border:1px solid #e8e9e5; border-radius:18px; padding:25px; box-shadow:0 8px 34px #27312308; }
+    .card-title { margin:0 0 5px; font-size:17px; letter-spacing:-.025em; }
+    .card-sub { color:var(--muted); font-size:13px; margin:0 0 21px; }
+    .drop { min-height:150px; border:1.5px dashed #cbd3c8; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:18px; transition:.18s; cursor:pointer; background:#fcfdfb; }
+    .drop:hover,.drop.drag { border-color:var(--green); background:#f6faf6; }
+    .drop-icon { width:39px; height:39px; border-radius:12px; display:grid; place-items:center; color:var(--green); background:#edf3ed; margin-bottom:10px; }
+    .drop strong { font-size:13px; font-weight:600; }
+    .drop span { font-size:12px; color:var(--muted); margin-top:4px; }
+    .file-row { display:none; align-items:center; gap:10px; width:100%; padding:9px; border-radius:8px; background:var(--soft); text-align:left; }
+    .file-row.show { display:flex; }
+    .file-icon { color:var(--green); flex:none; }
+    .file-meta { min-width:0; flex:1; }
+    .file-name { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:600; }
+    .file-size { display:block; font-size:11px; color:var(--muted); }
+    .remove { border:0; color:#73786f; background:transparent; cursor:pointer; font-size:19px; padding:0 4px; }
+    input[type=file] { display:none; }
+    .label { display:block; font-size:12px; font-weight:650; margin:20px 0 8px; }
+    .input-group { display:flex; align-items:center; border:1px solid #dfe2db; border-radius:9px; height:44px; overflow:hidden; }
+    .input-group:focus-within { border-color:#72947f; box-shadow:0 0 0 3px #2d654c14; }
+    .input-group input { min-width:0; flex:1; height:100%; border:0; outline:0; padding:0 12px; font:inherit; font-size:14px; color:var(--ink); background:transparent; }
+    .input-group select { height:100%; border:0; border-left:1px solid var(--line); outline:0; padding:0 10px; color:#62675f; background:white; font:inherit; font-size:13px; }
+    .hint { margin:7px 0 0; font-size:11px; color:var(--muted); }
+    .quality { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; margin-top:9px; }
+    .quality label { cursor:pointer; }
+    .quality input { position:absolute; opacity:0; pointer-events:none; }
+    .quality span { display:block; text-align:center; padding:9px 4px; border:1px solid #e1e3dd; border-radius:8px; font-size:11px; color:#646961; transition:.15s; }
+    .quality input:checked + span { border-color:#799683; background:#f2f7f2; color:var(--green-dark); font-weight:650; }
+    .quality small { display:block; font-size:10px; color:#8a8e86; margin-top:2px; font-weight:400; }
+    .submit { width:100%; height:46px; margin-top:22px; display:flex; align-items:center; justify-content:center; gap:9px; border:0; border-radius:9px; background:var(--green); color:white; font:inherit; font-size:14px; font-weight:650; cursor:pointer; transition:.15s; }
+    .submit:hover { background:var(--green-dark); }
+    .submit:disabled { opacity:.55; cursor:wait; }
+    .submit[hidden] { display:none; }
+    .note { display:flex; align-items:flex-start; gap:8px; font-size:11px; color:#797e76; margin:15px 0 0; line-height:1.5; }
+    .note svg { color:var(--green); flex:none; margin-top:1px; }
+    .status { display:none; margin-top:17px; padding:12px 13px; border-radius:9px; font-size:12px; line-height:1.5; }
+    .status.show { display:block; }
+    .status.error { color:#85382d; background:#fff2ef; }
+    .status.success { color:#27523d; background:#eff7f0; }
+    .status.loading { color:#59655a; background:#f3f5f1; }
+    .install { border:1px solid #eee1d3; background:#fffaf4; color:#78624a; padding:12px; border-radius:9px; font-size:12px; margin-top:16px; display:none; }
+    .install.show { display:block; }
+    .install code { display:block; color:#4c453b; margin-top:6px; font-size:11px; user-select:all; }
+    footer { margin-top:65px; border-top:1px solid var(--line); padding-top:16px; color:#8b8e87; font-size:11px; display:flex; justify-content:space-between; }
+    @media(max-width:760px) { .wrap{padding:22px 18px 34px} header{margin-bottom:28px} main{grid-template-columns:1fr;gap:30px}.intro{padding:7px 0 0} h1{font-size:42px}.steps{margin-top:25px;gap:17px;flex-wrap:wrap}.card{max-width:500px;width:100%;margin:auto}footer{margin-top:38px} }
+    @media(max-width:400px) {.privacy{font-size:0}.privacy svg{width:18px;height:18px}.card{padding:19px}.steps{font-size:11px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 3.8h7l4 4V20a.8.8 0 0 1-.8.8H7a.8.8 0 0 1-.8-.8V4.6a.8.8 0 0 1 .8-.8Z" stroke="currentColor" stroke-width="1.6"/><path d="M14 4v4h4M8.5 13h7M8.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>PDF Sizer</div>
+      <div class="privacy"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Vos fichiers restent sur votre ordinateur</div>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="eyebrow">Simple. Local. Privé.</div>
+        <h1>Un PDF plus léger, à votre mesure.</h1>
+        <p class="lede">Choisissez votre document. PDF Sizer compare plusieurs réglages et garde la compression la plus efficace qui réduit réellement le fichier.</p>
+        <div class="steps"><div class="step"><b>1</b> Ajoutez un PDF</div><div class="step"><b>2</b> Optimisez</div><div class="step"><b>3</b> Enregistrez</div></div>
+      </section>
+      <section class="card" aria-label="Paramètres de compression">
+        <h2 class="card-title">Réduire un PDF</h2>
+        <p class="card-sub">La compression est automatique et reste sur votre ordinateur.</p>
+        <form id="form">
+          <label class="drop" id="drop" for="file">
+            <div id="empty-prompt"><div class="drop-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><strong>Glissez votre PDF ici</strong><span>ou cliquez pour parcourir · 250 Mo max.</span></div>
+            <div class="file-row" id="file-row"><svg class="file-icon" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20H6V3.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M14 4v4h4M8.5 13h7M8.5 16h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="file-meta"><span class="file-name" id="file-name"></span><span class="file-size" id="file-size"></span></span><button class="remove" type="button" id="remove" aria-label="Retirer le fichier">×</button></div>
+          </label>
+          <input type="file" id="file" accept="application/pdf,.pdf">
+          <span class="label">Niveau de compression</span>
+          <div class="quality" role="radiogroup" aria-label="Niveau de compression">
+            <label><input type="radio" name="mode" value="standard" checked><span>Standard<small>Garde le texte sélectionnable</small></span></label>
+            <label><input type="radio" name="mode" value="aggressive"><span>Agressive<small>Texte moins net, non sélectionnable</small></span></label>
+          </div>
+          <p class="hint">Le fichier ne sera proposé que si une compression valide le rend plus léger.</p>
+          <button class="submit" id="submit" type="submit"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 17v3h14v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lancer la compression</span></button>
+          <button class="submit" id="save" type="button" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 17v3h14v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Enregistrer sous…</span></button>
+          <div class="status" id="status" role="status" aria-live="polite"></div>
+          <div class="install" id="install">Pour lancer la compression, installez Ghostscript sur votre Mac :<code>brew install ghostscript</code></div>
+        </form>
+        <p class="note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.6 2.9 8.2 7 10 4.1-1.8 7-5.4 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Le traitement se fait uniquement en local. Vos documents ne quittent jamais votre machine.</p>
+      </section>
+    </main>
+    <footer><span>PDF Sizer · Outil local</span><span>Les fichiers temporaires sont supprimés après traitement.</span></footer>
+  </div>
+  <script>
+    const fileInput = document.querySelector('#file');
+    const drop = document.querySelector('#drop');
+    const emptyPrompt = document.querySelector('#empty-prompt');
+    const fileRow = document.querySelector('#file-row');
+    const status = document.querySelector('#status');
+    const button = document.querySelector('#submit');
+    const saveButton = document.querySelector('#save');
+    const install = document.querySelector('#install');
+    let selectedFile = null;
+    let resultUrl = null;
+    let resultBlob = null;
+    let resultName = 'document-compresse.pdf';
+    const formatSize = bytes => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} Ko` : `${(bytes / 1048576).toFixed(2)} Mo`;
+    function setFile(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.pdf') || file.size > 250 * 1024 * 1024) {
+        show('Choisissez un PDF de moins de 250 Mo.', 'error'); return;
+      }
+      selectedFile = file;
+      resultBlob = null; saveButton.hidden = true;
+      if (resultUrl) { URL.revokeObjectURL(resultUrl); resultUrl = null; }
+      document.querySelector('#file-name').textContent = file.name;
+      document.querySelector('#file-size').textContent = formatSize(file.size);
+      emptyPrompt.style.display = 'none'; fileRow.classList.add('show');
+      status.className = 'status';
+    }
+    function show(message, kind) { status.textContent = message; status.className = `status show ${kind}`; }
+    fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+    document.querySelector('#remove').addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation(); selectedFile = null; fileInput.value = '';
+      resultBlob = null; saveButton.hidden = true;
+      if (resultUrl) { URL.revokeObjectURL(resultUrl); resultUrl = null; }
+      fileRow.classList.remove('show'); emptyPrompt.style.display = ''; status.className = 'status';
+    });
+    for (const event of ['dragenter','dragover']) drop.addEventListener(event, e => { e.preventDefault(); drop.classList.add('drag'); });
+    for (const event of ['dragleave','drop']) drop.addEventListener(event, e => { e.preventDefault(); drop.classList.remove('drag'); });
+    drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+    fetch('/api/status').then(r => r.json()).then(s => { install.classList.toggle('show', !s.ghostscript); }).catch(() => {});
+    document.querySelector('#form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!selectedFile) { show('Ajoutez d’abord un fichier PDF.', 'error'); return; }
+      resultBlob = null; saveButton.hidden = true;
+      if (resultUrl) { URL.revokeObjectURL(resultUrl); resultUrl = null; }
+      const data = new FormData(); data.append('file', selectedFile);
+      data.append('mode', document.querySelector('input[name=mode]:checked').value);
+      button.disabled = true; button.querySelector('span').textContent = 'Compression en cours…';
+      show('Essai de plusieurs réglages de compression… Cela peut prendre quelques instants.', 'loading');
+      try {
+        const response = await fetch('/api/compress', { method:'POST', body:data });
+        if (!response.ok) { const err = await response.json(); throw new Error(err.error || 'La compression a échoué.'); }
+        resultBlob = await response.blob();
+        const original = Number(response.headers.get('X-Original-Size'));
+        const resultSize = Number(response.headers.get('X-Result-Size'));
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename="?([^";]+)"?/i);
+        resultName = match ? match[1] : 'pdf-compresse.pdf';
+        if (resultUrl) URL.revokeObjectURL(resultUrl);
+        resultUrl = URL.createObjectURL(resultBlob);
+        const percent = original ? Math.max(0, Math.round((1 - resultSize / original) * 100)) : 0;
+        const summary = `${formatSize(original)} → ${formatSize(resultSize)} (${percent}% de moins).`;
+        saveButton.hidden = false;
+        show(`Compression réussie. ${summary} Choisissez où enregistrer le PDF.`, 'success');
+      } catch (err) { resultBlob = null; show(err.message, 'error'); }
+      finally { button.disabled = false; button.querySelector('span').textContent = resultBlob ? 'Recompresser' : 'Lancer la compression'; }
+    });
+    saveButton.addEventListener('click', async () => {
+      if (!resultBlob) return;
+      try {
+        if (typeof window.showSaveFilePicker === 'function') {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: resultName,
+            types: [{ description: 'Fichier PDF', accept: { 'application/pdf': ['.pdf'] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(resultBlob);
+          await writable.close();
+          show('PDF enregistré à l’emplacement choisi.', 'success');
+        } else {
+          const link = document.createElement('a');
+          link.href = resultUrl; link.download = resultName; link.click();
+          show('Le téléchargement a commencé. L’emplacement dépend des réglages de téléchargement de votre navigateur.', 'success');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') show(`Enregistrement impossible : ${err.message}`, 'error');
+      }
+    });
+    window.addEventListener('beforeunload', () => { if (resultUrl) URL.revokeObjectURL(resultUrl); });
+  </script>
+</body>
+</html>
